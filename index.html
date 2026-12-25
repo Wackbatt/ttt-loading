@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!-- The screen players see while they join. Garry's Mod opens it from sv_loadingurl and calls the functions at the bottom.
+     Written for the game's old built-in browser: no flexbox, no modern script. Nothing is loaded from other sites. -->
+<html lang="en"><head><meta charset="utf-8"><title>Joining</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;color:#fff;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+#pic,#shade{position:absolute;top:0;left:0;right:0;bottom:0}
+#pic{background-position:center;background-size:cover;opacity:0;-webkit-transition:opacity .8s;transition:opacity .8s}
+#shade{background:-webkit-linear-gradient(top,rgba(8,10,14,.55),rgba(8,10,14,.92));background:linear-gradient(to bottom,rgba(8,10,14,.55),rgba(8,10,14,.92))}
+#left{position:absolute;left:96px;bottom:118px;width:1150px}
+#server{font-size:20px;font-weight:600;color:#5b9dff}
+#map{font-size:60px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mode{font-size:18px;color:#b9bdc6;margin-bottom:26px;min-height:24px}
+.job{height:32px;line-height:32px;font-size:17px;white-space:nowrap}
+.job svg{width:18px;height:18px;vertical-align:-3px;margin-right:10px}
+.now{font-size:20px;font-weight:600}
+.now svg{-webkit-animation:spin 1s linear infinite;animation:spin 1s linear infinite}
+@-webkit-keyframes spin{to{-webkit-transform:rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#right{position:absolute;right:96px;bottom:118px;width:520px;padding:18px 22px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);border-radius:12px;-webkit-box-sizing:border-box;box-sizing:border-box}
+#right b{display:block;font-size:15px;color:#5b9dff;margin-bottom:4px}
+#tip{font-size:18px;line-height:1.45;min-height:52px}
+#bar{position:absolute;left:96px;right:96px;bottom:84px;height:4px;background:rgba(255,255,255,.14);border-radius:2px}
+#fill{height:4px;width:0;background:#5b9dff;border-radius:2px;-webkit-transition:width .4s;transition:width .4s}
+#status,#togo{position:absolute;bottom:46px;font-size:15px;color:#9aa0ac;white-space:nowrap}
+#status{left:96px;width:1300px;overflow:hidden;text-overflow:ellipsis}
+#togo{right:96px}
+</style></head><body>
+<div id="pic"></div><div id="shade"></div>
+<div id="left"><div id="server"></div><div id="map">Joining</div><div id="mode"></div><div id="jobs"></div></div>
+<div id="right"><b id="head"></b><div id="tip"></div></div>
+<div id="bar"><div id="fill"></div></div><div id="status">Connecting</div><div id="togo"></div>
+<script>
+var TIPS = [
+	['How a round works', 'A few players are secretly traitors. Everyone else has to work out who they are before it is too late.'],
+	['Bodies hold clues', 'Press E on a body to search it. Nobody knows a player is dead until someone finds them.'],
+	['Your guns', 'Press F3 for the armory. Pick a primary, a secondary and a melee weapon, and you spawn with them.'],
+	['Make it yours', 'Press B while holding a gun to fit sights, grips and more. Every part is free.'],
+	['Equipment', 'Traitors and detectives get credits. Hold C to spend them.'],
+	['Careful who you shoot', 'Hurting your own side lowers your karma, and low karma makes your shots weaker.'],
+	['Settings', 'Press F1 for keys, crosshair, sound and a short guide.']
+];
+// for fun only: a new one every few seconds.  The bar and the line under it show the real progress.
+var JOBS = [
+	'Checking your ID', 'Issuing one crowbar', 'Running a background check', 'Finding you a hiding spot', 'Taking your fingerprints',
+	'Practising your innocent face', 'Preparing your alibi', 'Measuring you for a body bag', 'Adding you to the suspect list', 'Looking up your karma',
+	'Finding a detective who can read', 'Loading your guns', 'Unloading your guns, just in case', 'Picking out a hat', 'Warning the others about you',
+	'Asking the traitors to act natural', 'Signing your waiver', 'Notifying your next of kin early', 'Taking your mugshot', 'Checking your pockets for C4',
+	'Showing you the exits', 'Locking the exits', 'Teaching you to trust nobody', 'Finding someone to blame', 'Sweeping up from last round',
+	'Giving you the benefit of the doubt', 'Withdrawing the benefit of the doubt', 'Swabbing you for DNA', 'Polishing your crowbar', 'Saving you a seat by the red barrel',
+	'Writing your name in chalk', 'Making up a reason you were there', 'Checking the traitor tester works', 'Unplugging the traitor tester', 'Deciding who to suspect first'
+];
+var TICK = '<svg viewBox="0 0 18 18"><path d="M2 10l4 4L16 3" stroke="#37c98a" stroke-width="2" fill="none"/></svg>';
+var SPIN = '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" stroke="#2c4a78" stroke-width="2.5" fill="none"/><path d="M9 2a7 7 0 0 1 7 7" stroke="#5b9dff" stroke-width="2.5" fill="none"/></svg>';
+function el(id) { return document.getElementById(id); }
+function text(id, s) { el(id).textContent = s; }
+var total = 0, needed = 0, started = false;
+function bar(f) { el('fill').style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; }
+function mapName(m) { // same rules as the map vote
+	m = m.toLowerCase().replace(/^[a-z]{3}_/, '');
+	for (var i = 0; i < 3; i++) m = m.replace(/_[vab]\d+[a-z]?$/, '').replace(/_v\d+[a-z]?_\d{4}$/, '').replace(/_(final|fix|se)$/, '');
+	return m.replace(/_/g, ' ').replace(/(^| )([a-z])/g, function (_, a, b) { return a + b.toUpperCase(); }).replace(/^Mw2/, 'MW2');
+}
+function setMap(m) {
+	if (!/^[\w\-]+$/.test(m || '')) return;
+	text('map', mapName(m));
+	var im = new Image();
+	im.onload = function () { el('pic').style.backgroundImage = 'url(maps/' + m + '.jpg)'; el('pic').style.opacity = 1; };
+	im.src = 'maps/' + m + '.jpg';
+}
+var n = Math.floor(Math.random() * TIPS.length);
+function nextTip() { var t = TIPS[n++ % TIPS.length]; text('head', t[0]); text('tip', t[1]); }
+nextTip(); setInterval(nextTip, 8000);
+// the job being done and the three before it, ticked off; nothing comes up twice until all of them have been shown
+var bag = [], shown = [];
+function nextJob() {
+	if (!bag.length) for (var i = 0; i < JOBS.length; i++) if (shown.indexOf(JOBS[i]) < 0) bag.push(JOBS[i]);
+	shown.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
+	if (shown.length > 4) shown.shift();
+	var h = '';
+	for (var r = 0; r < 4; r++) {
+		var job = shown[r - 4 + shown.length], now = r === 3;
+		h += '<div class="job' + (now ? ' now' : '') + '" style="opacity:' + [0.45, 0.62, 0.8, 1][r] + '">' + (job ? (now ? SPIN : TICK) + job : '') + '</div>';
+	}
+	el('jobs').innerHTML = h; // only the fixed text above, never anything from the game
+}
+nextJob(); setInterval(nextJob, 3500);
+// everything is laid out for 1920x1080 and scaled to the screen
+function fit() {
+	var z = Math.max(0.6, Math.min(window.innerWidth / 1920, window.innerHeight / 1080)), ids = ['left', 'right', 'bar', 'status', 'togo'];
+	for (var i = 0; i < ids.length; i++) el(ids[i]).style.zoom = z;
+}
+fit(); window.onresize = fit;
+var q = /[?&]map=([\w\-]+)/.exec(location.search); if (q) setMap(q[1]);
+
+// called by the game
+window.GameDetails = function (server, url, map, slots, steamid, gamemode, volume, lang, niceMode) {
+	text('server', server || ''); setMap(map);
+	text('mode', (niceMode || 'Trouble in Terrorist Town') + (slots ? '  ·  up to ' + slots + ' players' : ''));
+};
+function togo() { text('togo', needed > 0 ? needed + (needed === 1 ? ' file' : ' files') + ' to go' : ''); }
+function kind(f) { // "materials/a/b.vmt" says little to a player
+	var m = /^(?:.*?[\\\/])??(materials|models|sound|maps|resource|lua)[\\\/]/i.exec(f), names = { materials: 'pictures', models: 'models', sound: 'sounds', maps: 'the map', resource: 'fonts', lua: 'scripts' };
+	return m ? names[m[1].toLowerCase()] : f;
+}
+window.SetFilesTotal = function (v) { total = Math.max(total, v); };
+window.SetFilesNeeded = function (v) { needed = v; started = true; if (total) bar((total - v) / total); togo(); };
+window.DownloadingFile = function (f) {
+	if (started && needed > 0) { needed--; if (total) bar((total - needed) / total); }
+	text('status', 'Downloading ' + kind(String(f))); togo();
+};
+window.SetStatusChanged = function (s) {
+	text('status', s);
+	if (/client info/i.test(s)) { bar(1); needed = 0; togo(); } else if (/workshop complete/i.test(s)) bar(0.9);
+};
+</script></body></html>

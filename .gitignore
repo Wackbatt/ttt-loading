@@ -1,0 +1,5 @@
+# only the page itself goes online
+/*
+!/.gitignore
+!/index.html
+!/maps/
