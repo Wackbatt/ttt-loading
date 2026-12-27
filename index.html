@@ -20,6 +20,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;color:#fff;fon
 #right{position:absolute;right:96px;bottom:118px;width:520px;padding:18px 22px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);border-radius:12px;-webkit-box-sizing:border-box;box-sizing:border-box}
 #right b{display:block;font-size:15px;color:#5b9dff;margin-bottom:4px}
 #tip{font-size:18px;line-height:1.45;min-height:52px}
+#made{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);font-size:14px;line-height:1.5;color:#b9bdc6}
+#made span{color:#fff}
 #bar{position:absolute;left:96px;right:96px;bottom:84px;height:4px;background:rgba(255,255,255,.14);border-radius:2px}
 #fill{height:4px;width:0;background:#5b9dff;border-radius:2px;-webkit-transition:width .4s;transition:width .4s}
 #status,#togo{position:absolute;bottom:46px;font-size:15px;color:#9aa0ac;white-space:nowrap}
@@ -28,7 +30,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;color:#fff;fon
 </style></head><body>
 <div id="pic"></div><div id="shade"></div>
 <div id="left"><div id="server"></div><div id="map">Joining</div><div id="mode"></div><div id="jobs"></div></div>
-<div id="right"><b id="head"></b><div id="tip"></div></div>
+<div id="right"><b id="head"></b><div id="tip"></div><div id="made"></div></div>
 <div id="bar"><div id="fill"></div></div><div id="status">Connecting</div><div id="togo"></div>
 <script>
 var TIPS = [
@@ -93,9 +95,22 @@ function fit() {
 fit(); window.onresize = fit;
 var q = /[?&]map=([\w\-]+)/.exec(location.search); if (q) setMap(q[1]);
 
+// who made the guns; the light server (its name says so) has other ones.  Same names as wb_uikit/lua/uikit/designs/_ttt_credits.lua
+var BASE = ['ARC9 weapon base', 'Arctic, 8Z, Moka, Darsu, Twilight Sparkle, Fesiug, Spenny Tommy, maladesov, Midawek'];
+var GUNS = [BASE, ['Escape from Tarkov guns', 'Darsu, Moka, Mal0 (assets: Battlestate Games)'],
+	['Modern Warfare 2019 guns', 'Twilight Sparkle, Firmeteran, 8Z, Moka, Palindrone, Mushroom guy, Viper, Shadowdark (assets: Activision, Infinity Ward)'],
+	['CZ Scorpion EVO 3', 'Darsu, Welcome To Tarkov team']];
+var LIGHT = [BASE, ['PolyArms guns', '8Z, Moka, Darsu, seaport, gas station, Cylowalker, Fesiug, rzen1th, with TastyTony, Kaan, notcplkerry, Partexedd, Dummified']];
+function made(list) {
+	var h = '<b>Guns made by</b>';
+	for (var i = 0; i < list.length; i++) h += '<div><span>' + list[i][0] + '</span>: ' + list[i][1] + '</div>';
+	el('made').innerHTML = h; // only the fixed text above
+}
+made(GUNS);
+
 // called by the game
 window.GameDetails = function (server, url, map, slots, steamid, gamemode, volume, lang, niceMode) {
-	text('server', server || ''); setMap(map);
+	text('server', server || ''); setMap(map); made(/\blight\b/i.test(server || '') ? LIGHT : GUNS);
 	text('mode', (niceMode || 'Trouble in Terrorist Town') + (slots ? '  ·  up to ' + slots + ' players' : ''));
 };
 function togo() { text('togo', needed > 0 ? needed + (needed === 1 ? ' file' : ' files') + ' to go' : ''); }
