@@ -110,7 +110,7 @@ made(GUNS);
 
 // called by the game
 window.GameDetails = function (server, url, map, slots, steamid, gamemode, volume, lang, niceMode) {
-	text('server', server || ''); setMap(map); made(/\blight\b/i.test(server || '') ? LIGHT : GUNS);
+	text('server', server || ''); setMap(map); made(/\b(light|lite)\b/i.test(server || '') ? LIGHT : GUNS);
 	text('mode', (niceMode || 'Trouble in Terrorist Town') + (slots ? '  ·  up to ' + slots + ' players' : ''));
 };
 function togo() { text('togo', needed > 0 ? needed + (needed === 1 ? ' file' : ' files') + ' to go' : ''); }
